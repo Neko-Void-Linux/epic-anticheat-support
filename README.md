@@ -1,5 +1,11 @@
 # Kernel Firmado de CachyOS en Void Linux (Secure Boot y Fortnite / EAC Linux v2)
 
+
+https://github.com/user-attachments/assets/4babced8-357e-44bf-86ea-114f2e005cee
+
+
+
+
 Este repositorio documenta y automatiza la descarga e instalación del kernel precompilado y firmado de **CachyOS** (`linux-cachyos-eac` y `linux-cachyos`) en **Void Linux** usando `doas`, `xbps-install`, `xbps-query`, `dracut`, `grub-mkconfig` y `sbctl`, además de incluir un template de `xbps-src` **sin `checksum`** mediante `do_fetch()`.
 
 ---
