@@ -1,0 +1,9 @@
+cachyos-kernel-work/
+cachyos-eac-efi-work/
+cachyos-nvidia-work/
+*.pkg.tar.zst
+*.pkg.tar.zst.sig
+*.AppImage
+scripts/__pycache__/
+__pycache__/
+*.pyc

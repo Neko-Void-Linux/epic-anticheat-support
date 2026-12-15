@@ -1,0 +1,82 @@
+# Template file for 'linux-cachyos-eac'
+# Prebuilt & signed CachyOS EAC kernel for Void Linux (xbps-src)
+# Sin checksum: omite 'distfiles' y 'checksum', usando do_fetch() directamente.
+
+pkgname=linux-cachyos-eac
+version=7.3.8
+revision=1
+archs="x86_64"
+wrksrc="${pkgname}-${version}"
+hostmakedepends="curl zstd tar"
+depends="linux-base kmod dracut"
+short_desc="Precompiled and signed CachyOS EAC Linux kernel (for Void Linux)"
+maintainer="local <local@voidlinux>"
+license="GPL-2.0-only"
+homepage="https://wiki.cachyos.org/features/kernel/"
+nostrip=yes
+nodebug=yes
+preserve=yes
+triggers="kernel-hooks"
+
+_mirror_url="https://mirror.cachyos.org/repo/x86_64_v3/cachyos-v3"
+
+do_fetch() {
+	local pkg_file
+	mkdir -p "${wrksrc}"
+
+	msg_normal "Consultando última versión de ${pkgname} en ${_mirror_url}...\n"
+	pkg_file=$(curl -sSfL "${_mirror_url}/" \
+		| grep -oE "${pkgname}-[0-9][^\"'<>]*-x86_64\.pkg\.tar\.zst" \
+		| grep -v '\.sig$' \
+		| sort -V \
+		| tail -n 1)
+
+	if [ -z "${pkg_file}" ]; then
+		msg_error "No se pudo encontrar el paquete ${pkgname} en ${_mirror_url}\n"
+	fi
+
+	msg_normal "Descargando ${pkg_file}...\n"
+	curl -fL --progress-bar "${_mirror_url}/${pkg_file}" -o "${wrksrc}/kernel.pkg.tar.zst"
+}
+
+do_extract() {
+	mkdir -p "${wrksrc}/root"
+	zstd -dc "${wrksrc}/kernel.pkg.tar.zst" | tar -xf - -C "${wrksrc}/root"
+}
+
+do_install() {
+	local kver vmlinuz_src
+	kver=$(basename "$(find "${wrksrc}/root/usr/lib/modules" -mindepth 1 -maxdepth 1 -type d | head -n 1)")
+
+	if [ -z "${kver}" ]; then
+		msg_error "No se encontró directorio de módulos en usr/lib/modules\n"
+	fi
+
+	# Instalar módulos en /usr/lib/modules (Void enlaza /lib/modules -> /usr/lib/modules)
+	vmkdir "usr/lib/modules/${kver}"
+	cp -a "${wrksrc}/root/usr/lib/modules/${kver}/." "${DESTDIR}/usr/lib/modules/${kver}/"
+
+	# Localizar vmlinuz (en paquetes Arch/CachyOS suele estar en usr/lib/modules/<kver>/vmlinuz o boot/)
+	if [ -f "${wrksrc}/root/usr/lib/modules/${kver}/vmlinuz" ]; then
+		vmlinuz_src="${wrksrc}/root/usr/lib/modules/${kver}/vmlinuz"
+	else
+		vmlinuz_src=$(find "${wrksrc}/root/boot" -maxdepth 1 -name 'vmlinuz*' -type f | head -n 1)
+	fi
+
+	if [ -z "${vmlinuz_src}" ] || [ ! -f "${vmlinuz_src}" ]; then
+		msg_error "No se encontró imagen vmlinuz en el paquete\n"
+	fi
+
+	vinstall "${vmlinuz_src}" 0644 boot "vmlinuz-${kver}"
+
+	# Copiar System.map / config si existen en boot/
+	if [ -d "${wrksrc}/root/boot" ]; then
+		for f in "${wrksrc}/root/boot/"*; do
+			[ -e "$f" ] || continue
+			case "$(basename "$f")" in
+				vmlinuz*) ;;
+				*) vinstall "$f" 0644 boot "$(basename "$f")" ;;
+			esac
+		done
+	fi
+}

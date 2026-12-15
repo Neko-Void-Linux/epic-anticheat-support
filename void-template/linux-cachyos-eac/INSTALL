@@ -1,0 +1,16 @@
+# Hook post-instalación para Void Linux si no se usa kernel-hooks automáticamente
+case "${ACTION}" in
+post)
+	for kdir in /usr/lib/modules/*cachyos*; do
+		[ -d "${kdir}" ] || continue
+		kver="$(basename "${kdir}")"
+		echo "Ejecutando depmod -a ${kver}..."
+		depmod -a "${kver}"
+		echo "Generando initramfs para ${kver}..."
+		dracut --force "/boot/initramfs-${kver}.img" "${kver}"
+	done
+	if command -v grub-mkconfig >/dev/null 2>&1; then
+		grub-mkconfig -o /boot/grub/grub.cfg
+	fi
+	;;
+esac
