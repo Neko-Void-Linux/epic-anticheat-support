@@ -51,12 +51,13 @@ _ensure_eac_uefi_entry() {
 	local num
 	num=$(as_root efibootmgr | sed -n 's/^Boot\([0-9A-F]\{4\}\)\*\? CachyOS EAC.*/\1/p' | head -n 1)
 	if [ -z "${num}" ] && as_root test -f "${DEST}/systemd-bootx64.efi"; then
-		echo "Recreando entrada UEFI 'CachyOS EAC' en NVRAM..." >&2
-		local esp_dev esp_disk esp_part
-		esp_dev=$(findmnt -no SOURCE "${ESP}")
+		echo "Creando entrada UEFI 'CachyOS EAC' en NVRAM..." >&2
+		local esp_dev esp_disk esp_part create_flag="--create"
+		[ "${NO_DEFAULT}" -eq 1 ] && create_flag="--create-only"
+		esp_dev=$(findmnt -no SOURCE "${ESP}" | sed 's/\[.*\]//')
 		esp_disk="/dev/$(lsblk -no PKNAME "${esp_dev}")"
 		esp_part=$(cat "/sys/class/block/$(basename "${esp_dev}")/partition")
-		as_root efibootmgr --create-only --disk "${esp_disk}" --part "${esp_part}" \
+		as_root efibootmgr "${create_flag}" --disk "${esp_disk}" --part "${esp_part}" \
 			--label "CachyOS EAC" --loader '\EFI\cachyos-eac\systemd-bootx64.efi' >/dev/null
 		num=$(as_root efibootmgr | sed -n 's/^Boot\([0-9A-F]\{4\}\)\*\? CachyOS EAC.*/\1/p' | head -n 1)
 	fi
@@ -187,6 +188,9 @@ if [ "${NO_DEFAULT}" -eq 0 ] && [ -n "${EAC_BOOTNUM}" ]; then
 	done
 	echo "Estableciendo 'CachyOS EAC' (${EAC_BOOTNUM}) como arranque UEFI por defecto..."
 	as_root efibootmgr -o "${NEW_ORDER}" >/dev/null
+	as_root efibootmgr | grep -E '^(BootOrder|Boot[0-9A-F]{4}\*? CachyOS EAC)' || true
+elif [ -z "${EAC_BOOTNUM}" ]; then
+	echo "AVISO: No se pudo registrar 'CachyOS EAC' en efibootmgr." >&2
 fi
 
 CMDLINE_BASE=$(sed -E 's/(^| )(BOOT_IMAGE|initrd)=[^ ]*//g' /proc/cmdline | xargs)
