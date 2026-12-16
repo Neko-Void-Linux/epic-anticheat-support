@@ -21,7 +21,12 @@ ESP="$(detect_esp)"
 DEST="${ESP}/EFI/cachyos-eac"
 WORKDIR="${PWD}/cachyos-eac-efi-work"
 IOMMU_PARAM="$(detect_iommu_param)"
-EAC_OPTIONS="lockdown=integrity lsm=landlock,lockdown,yama,integrity,bpf iommu.passthrough=0 ${IOMMU_PARAM} module.sig_enforce=1 sysctl.kernel.kexec_load_disabled=1"
+# Epic EAC v2 valida literalmente 'iommu.passthrough=0' y 'intel_iommu=on' en /proc/cmdline (incluso en AMD)
+if [ "${IOMMU_PARAM}" = "amd_iommu=on" ]; then
+	EAC_OPTIONS="lockdown=integrity lsm=landlock,lockdown,yama,integrity,bpf iommu.passthrough=0 intel_iommu=on amd_iommu=on module.sig_enforce=1 sysctl.kernel.kexec_load_disabled=1"
+else
+	EAC_OPTIONS="lockdown=integrity lsm=landlock,lockdown,yama,integrity,bpf iommu.passthrough=0 intel_iommu=on module.sig_enforce=1 sysctl.kernel.kexec_load_disabled=1"
+fi
 
 WITH_NVIDIA=0
 BOOT_EAC=0

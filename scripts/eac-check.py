@@ -75,6 +75,10 @@ check("Module signature enforcement", sig_enforce in ("Y", "1"), sig_enforce or 
 kexec_disabled = read("/proc/sys/kernel/kexec_load_disabled", "").decode(errors="ignore").strip()
 check("kexec disabled", kexec_disabled == "1", kexec_disabled or "missing")
 
+cmdline = read("/proc/cmdline", "").decode(errors="ignore").split()
+check("cmdline iommu.passthrough=0", "iommu.passthrough=0" in cmdline)
+check("cmdline intel_iommu=on", "intel_iommu=on" in cmdline)
+
 # Comprobar certificados en el TPM event log (PCR 7)
 certs = []
 for pcr, typ, data in boot_log():

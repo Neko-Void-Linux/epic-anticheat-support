@@ -13,10 +13,13 @@ EAC_PARAMS=(
 	"lockdown=integrity"
 	"lsm=landlock,lockdown,yama,integrity,bpf"
 	"iommu.passthrough=0"
-	"${IOMMU_PARAM}"
+	"intel_iommu=on"
 	"module.sig_enforce=1"
 	"sysctl.kernel.kexec_load_disabled=1"
 )
+if [ "${IOMMU_PARAM}" = "amd_iommu=on" ]; then
+	EAC_PARAMS+=("amd_iommu=on")
+fi
 
 WITH_NVIDIA=0
 for arg in "$@"; do
