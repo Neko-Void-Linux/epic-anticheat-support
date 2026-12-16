@@ -4,8 +4,9 @@
 # + cachyos-eac-signing-key en $ESP/EFI/cachyos-eac y crea la entrada UEFI "CachyOS EAC".
 #
 # Uso:
-#   ./scripts/setup-cachyos-eac-efi.sh               # Configura kernel EAC + systemd-boot firmado + CA
+#   ./scripts/setup-cachyos-eac-efi.sh               # Configura kernel EAC + systemd-boot firmado + CA y lo pone por defecto
 #   ./scripts/setup-cachyos-eac-efi.sh --with-nvidia # Incluye módulo NVIDIA firmado (Turing+)
+#   ./scripts/setup-cachyos-eac-efi.sh --no-default  # Mantiene GRUB como arranque UEFI principal
 #   ./scripts/setup-cachyos-eac-efi.sh --boot-eac    # Programa BootNext hacia "CachyOS EAC" y reinicia
 #   ./scripts/setup-cachyos-eac-efi.sh --set-default # Pone "CachyOS EAC" como arranque UEFI por defecto
 #   ./scripts/setup-cachyos-eac-efi.sh --remove      # Elimina entrada UEFI y archivos $ESP/EFI/cachyos-eac
@@ -25,6 +26,7 @@ EAC_OPTIONS="lockdown=integrity lsm=landlock,lockdown,yama,integrity,bpf iommu.p
 WITH_NVIDIA=0
 BOOT_EAC=0
 SET_DEFAULT=0
+NO_DEFAULT=0
 REMOVE=0
 
 for arg in "$@"; do
@@ -32,9 +34,10 @@ for arg in "$@"; do
 		--with-nvidia) WITH_NVIDIA=1 ;;
 		--boot-eac) BOOT_EAC=1 ;;
 		--set-default) SET_DEFAULT=1 ;;
+		--no-default) NO_DEFAULT=1 ;;
 		--remove) REMOVE=1 ;;
 		-h|--help)
-			echo "Uso: $0 [--with-nvidia] [--boot-eac] [--set-default] [--remove]"
+			echo "Uso: $0 [--with-nvidia] [--no-default] [--boot-eac] [--set-default] [--remove]"
 			exit 0
 			;;
 		*)
@@ -172,7 +175,19 @@ for f in "${DEST}/vmlinuz" "${DEST}/systemd-bootx64.efi"; do
 done
 
 echo "[5/6] Creando entrada UEFI 'CachyOS EAC' y configuración de systemd-boot..."
-_ensure_eac_uefi_entry >/dev/null
+EAC_BOOTNUM=$(_ensure_eac_uefi_entry)
+if [ "${NO_DEFAULT}" -eq 0 ] && [ -n "${EAC_BOOTNUM}" ]; then
+	CUR_ORDER=$(as_root efibootmgr | sed -n 's/^BootOrder: //p' | head -n 1)
+	NEW_ORDER="${EAC_BOOTNUM}"
+	IFS=',' read -ra ORDER_ARR <<< "${CUR_ORDER}"
+	for item in "${ORDER_ARR[@]}"; do
+		if [ "${item}" != "${EAC_BOOTNUM}" ] && [ -n "${item}" ]; then
+			NEW_ORDER="${NEW_ORDER},${item}"
+		fi
+	done
+	echo "Estableciendo 'CachyOS EAC' (${EAC_BOOTNUM}) como arranque UEFI por defecto..."
+	as_root efibootmgr -o "${NEW_ORDER}" >/dev/null
+fi
 
 CMDLINE_BASE=$(sed -E 's/(^| )(BOOT_IMAGE|initrd)=[^ ]*//g' /proc/cmdline | xargs)
 EAC_OPTS="${CMDLINE_BASE} ${EAC_OPTIONS}"

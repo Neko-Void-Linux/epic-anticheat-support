@@ -71,6 +71,20 @@ if [ "${REINSTALL_GRUB}" -eq 1 ]; then
 	echo "Reinstalando GRUB (${BOOT_ID}) con módulos empaquetados y --disable-shim-lock..."
 	GRUB_MODULES="part_gpt part_msdos fat ext2 btrfs xfs cryptodisk luks gcry_rijndael gcry_sha256 tpm normal linux configfile search search_fs_uuid search_label echo test all_video efi_gop font gfxterm"
 	as_root grub-install --target=x86_64-efi --efi-directory="${ESP}" --bootloader-id="${BOOT_ID}" --modules="${GRUB_MODULES}" --disable-shim-lock
+	# Si existe la entrada 'CachyOS EAC', mantenerla primera en BootOrder por defecto
+	EAC_NUM=$(as_root efibootmgr | sed -n 's/^Boot\([0-9A-F]\{4\}\)\*\? CachyOS EAC.*/\1/p' | head -n 1)
+	if [ -n "${EAC_NUM}" ]; then
+		CUR_ORDER=$(as_root efibootmgr | sed -n 's/^BootOrder: //p' | head -n 1)
+		NEW_ORDER="${EAC_NUM}"
+		IFS=',' read -ra ORDER_ARR <<< "${CUR_ORDER}"
+		for item in "${ORDER_ARR[@]}"; do
+			if [ "${item}" != "${EAC_NUM}" ] && [ -n "${item}" ]; then
+				NEW_ORDER="${NEW_ORDER},${item}"
+			fi
+		done
+		as_root efibootmgr -o "${NEW_ORDER}" >/dev/null
+		echo "Manteniendo 'CachyOS EAC' (${EAC_NUM}) como arranque UEFI por defecto."
+	fi
 fi
 
 EFI_BINS=$(as_root find /boot -type f -iname "*.efi" 2>/dev/null || true)
