@@ -44,7 +44,7 @@ as_root sbctl status || true
 
 echo ""
 echo "[3/5] Creando claves propias si no existen..."
-if ! as_root test -d /usr/share/secureboot/keys && ! as_root test -d /var/lib/sbctl/keys; then
+if ! as_root test -f /usr/share/secureboot/keys/db/db.key && ! as_root test -f /var/lib/sbctl/keys/db/db.key; then
 	as_root sbctl create-keys
 else
 	echo "Las claves de sbctl ya existen; omitiendo create-keys."

@@ -190,7 +190,7 @@ echo "[6/6] Enrolando claves Secure Boot (requiere BIOS en Setup Mode o --append
 SB_STATUS=$(as_root sbctl status 2>&1 || true)
 echo "${SB_STATUS}"
 if echo "${SB_STATUS}" | grep -qi "Setup Mode:.*Enabled"; then
-	if ! as_root test -d /var/lib/sbctl/keys && ! as_root test -d /usr/share/secureboot/keys; then
+	if ! as_root test -f /var/lib/sbctl/keys/db/db.key && ! as_root test -f /usr/share/secureboot/keys/db/db.key; then
 		as_root sbctl create-keys
 	fi
 	as_root sbctl enroll-keys --microsoft --custom
