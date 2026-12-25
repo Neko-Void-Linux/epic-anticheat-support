@@ -89,6 +89,28 @@ All checks passed.
 
 ---
 
+## Solución de problemas (Troubleshooting)
+
+### BIOS Aptio Setup (AMI): Setup Mode no se activa tras "Reset To Setup Mode"
+Si tras usar **Reset To Setup Mode** el modo Secure Boot sigue sin cambiar, entra a la BIOS y haz lo siguiente:
+1. Ve a `Security` → `Expert Key Management`.
+2. Si aparece **`Factory Key Provision`**, déjalo en **`Disabled`**.
+3. Entra en **`Platform Key (PK)`** y ejecuta **`Delete`/`Erase`** hasta que **`System Mode`** cambie a **`Setup`** y **`PK`** muestre **`0 | No Keys`**.
+4. Mantén **`Secure Boot`** en **`Disabled`** y **`Secure Boot Mode`** en **`Custom`**, guarda con **`F10`** y arranca Void Linux.
+
+### Error `File is immutable: /sys/firmware/efi/efivars/...` al ejecutar `sbctl enroll-keys`
+Si `sbctl status` ya muestra **`Setup Mode: Enabled`** pero `sbctl enroll-keys --microsoft --custom` falla indicando que `KEK` o `db` son inmutables, quita primero el atributo inmutable antes de enrolar (usa `doas`, `sudo` o `root` según corresponda):
+```sh
+doas chattr -i /sys/firmware/efi/efivars/KEK-* /sys/firmware/efi/efivars/db-*
+doas sbctl enroll-keys --microsoft --custom
+```
+> Si no usas `doas`, sustituye por `sudo`, o ejecuta los comandos directamente como `root`.
+
+### Falsos positivos en `sbctl verify`
+Es **normal** que `sbctl verify` marque como no firmados `/boot/efi/EFI/cachyos-eac/systemd-bootx64.efi` y `/boot/efi/EFI/cachyos-eac/vmlinuz`: no se firman con la clave local de `sbctl`, sino con **`CachyOS EAC CA`**. No es un error.
+
+---
+
 ## Scripts y archivos incluidos
 
 | Archivo | Función |
