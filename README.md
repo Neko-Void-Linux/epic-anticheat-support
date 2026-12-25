@@ -20,7 +20,7 @@ Antes de empezar, entra a la BIOS de tu PC y verifica:
 
 ### Paso 1: Clonar y entrar al repositorio
 ```bash
-git clone <URL_DEL_REPO> epic-anticheat-support
+git clone https://github.com/Neko-Void-Linux/epic-anticheat-support.git epic-anticheat-support
 cd epic-anticheat-support
 ```
 
