@@ -89,6 +89,13 @@ Esto crea `libsystemd.so.0` desde `libelogind.so.0`, compila el activador del so
 
 
 
+3. *(Recomendado si usas multi-boot)* Verifica con `efibootmgr -v` que **`CachyOS EAC`** y **`void_grub`** estén antes de la entrada fallback **`UEFI OS`** (`\EFI\BOOT\BOOTX64.EFI`). Si `UEFI OS` aparece primero, reordena con:
+```bash
+doas efibootmgr -o <ID_CACHYOS_EAC>,<ID_VOID_GRUB>,<ID_UEFI_OS>
+
+```
+
+
 
 ### Paso 6: Verificar que todo esté en verde
 
@@ -127,6 +134,29 @@ chmod +x Heroic-*.AppImage
 ---
 
 ## Solución de problemas (Troubleshooting)
+
+### Error `error: prohibited by secure boot policy.` (`grub rescue>`) incluso después de enrolar las claves
+
+Aunque `sbctl list-enrolled-keys` ya muestre tus claves y **`CachyOS EAC CA`**, la BIOS puede seguir arrancando la entrada fallback **`UEFI OS`** (`\EFI\BOOT\BOOTX64.EFI`) en vez de **`CachyOS EAC`** o **`void_grub`**.
+
+1. Desactiva Secure Boot temporalmente en la BIOS, guarda con **`F10`** y arranca Void Linux.
+2. Revisa el orden de arranque UEFI:
+```bash
+efibootmgr -v
+
+```
+
+
+Identifica los números de **`CachyOS EAC`** (ej. `000D`), **`void_grub`** (ej. `0009`) y **`UEFI OS`** (ej. `0012`).
+3. Pon **`CachyOS EAC`** y **`void_grub`** delante de **`UEFI OS`**:
+```bash
+doas efibootmgr -o 000D,0009,0012   # o sudo efibootmgr -o 000D,0009,0012
+
+```
+
+
+*(Sustituye `000D,0009,0012` por los IDs que te muestre `efibootmgr -v`.)*
+4. Vuelve a entrar a la BIOS, activa **`Secure Boot: Enabled`** en modo **`Custom`** (sin restaurar claves de fábrica) y guarda con **`F10`**.
 
 ### Error `Your system is not in Setup Mode!` en `sbctl enroll-keys`
 
